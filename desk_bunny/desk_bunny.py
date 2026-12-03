@@ -243,6 +243,24 @@ def soft_ellipse(p, center, rx, ry, color: QColor):
     p.restore()
 
 
+def dominant_color(pm: QPixmap) -> QColor:
+    """스킨 이미지에서 가장 많이 쓰인 (밝은) 색 → 손 색으로 사용"""
+    img = pm.toImage()
+    counts: dict[tuple, int] = {}
+    step = max(1, min(img.width(), img.height()) // 60)
+    for y in range(0, img.height(), step):
+        for x in range(0, img.width(), step):
+            c = img.pixelColor(x, y)
+            if c.alpha() < 250 or c.lightness() < 120:
+                continue
+            key = (c.red() // 12, c.green() // 12, c.blue() // 12)
+            counts[key] = counts.get(key, 0) + 1
+    if not counts:
+        return FUR
+    r, g, b = max(counts, key=counts.get)
+    return QColor(r * 12 + 6, g * 12 + 6, b * 12 + 6)
+
+
 def load_pixmaps(folder: Path) -> list[QPixmap]:
     if not folder.is_dir():
         return []
@@ -257,7 +275,8 @@ def load_pixmaps(folder: Path) -> list[QPixmap]:
 
 class Bunny(QWidget):
     def __init__(self, bridge: InputBridge, scale=0.75, show_text=True,
-                 skin_dir: Path | None = None, reaction_dir: Path | None = None):
+                 skin_dir: Path | None = None, reaction_dir: Path | None = None,
+                 paw_color: str | None = None):
         super().__init__(None, Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
                          | Qt.WindowDoesNotAcceptFocus)
         self.setAttribute(Qt.WA_TranslucentBackground)
@@ -277,6 +296,8 @@ class Bunny(QWidget):
             if "character" not in self.skin:
                 print(f"[skin] {skin_dir}/character.png 가 없어 기본 캐릭터를 씁니다.", file=sys.stderr)
         self.reactions = load_pixmaps(reaction_dir) if reaction_dir else []
+        self.paw_color = QColor(paw_color) if paw_color else (
+            dominant_color(self.skin["character"]) if "character" in self.skin else FUR)
 
         geo = QGuiApplication.primaryScreen().virtualGeometry()
         self.screen_rect = (geo.x(), geo.y(), geo.width(), geo.height())
@@ -705,10 +726,11 @@ class Bunny(QWidget):
         paw = paw + QPointF(0, -10 * (1 - press))        # 들었다가 → 내려침
         p.setPen(round_pen(INK, 23))
         p.drawLine(shoulder, paw)
-        p.setPen(round_pen(FUR, 18.4))
+        fur = self.paw_color
+        p.setPen(round_pen(fur, 18.4))
         p.drawLine(shoulder, paw)
         p.setPen(QPen(INK, 2.2))
-        p.setBrush(radial(paw + QPointF(-3, -4), 16, [(0, FUR_HI), (0.7, FUR), (1, FUR_SH)]))
+        p.setBrush(radial(paw + QPointF(-3, -4), 16, [(0, fur.lighter(106)), (0.7, fur), (1, fur.darker(108))]))
         p.drawEllipse(paw, 13.5, 10.5 - 1.5 * press)
         p.setPen(round_pen(QColor(INK.red(), INK.green(), INK.blue(), 150), 1.4))
         for dx in (-4.5, 4.5):                           # 발가락 주름
@@ -856,6 +878,7 @@ def main():
     ap.add_argument("--scale", type=float, default=0.75, help="창 크기 배율")
     ap.add_argument("--no-text", action="store_true", help="친 글자 말풍선 숨김 (비번/화면공유 시)")
     ap.add_argument("--skin", type=Path, help="character.png(+character_typing.png, character_blink.png) 폴더")
+    ap.add_argument("--paw-color", help="손 색 (예: '#f3e2c7'). 생략하면 스킨에서 자동 추출")
     ap.add_argument("--reactions", type=Path, default=HERE / "reactions",
                     help="연타 시 팝업할 이미지 폴더 (기본: ./reactions)")
     ap.add_argument("--snapshot", metavar="PNG", help="(개발용) 잠시 후 화면을 PNG로 저장하고 종료")
@@ -869,7 +892,8 @@ def main():
     app = QApplication(sys.argv)
     bridge = InputBridge()
     bunny = Bunny(bridge, scale=args.scale, show_text=not args.no_text,
-                  skin_dir=args.skin, reaction_dir=args.reactions)
+                  skin_dir=args.skin, reaction_dir=args.reactions,
+                  paw_color=args.paw_color)
 
     if args.demo or args.snapshot:
         start_demo(bridge, app)

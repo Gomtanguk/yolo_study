@@ -25,12 +25,19 @@ python3 desk_bunny.py --skin ./skin --reactions ./reactions
 `sudo usermod -aG input $USER` 후 재로그인 (이 그룹은 모든 키 입력을 읽을 수 있는 권한이라는 점 유의).
 또는 로그인 화면에서 "Ubuntu on Xorg"를 선택하면 그냥 됩니다.
 
-## 내 그림으로 바꾸기
-- `skin/character.png` : 캐릭터 (투명 배경, 머리~몸통 윗부분. 아래쪽은 책상이 가림). 필수
-- `skin/character_typing.png`, `skin/character_blink.png` : 타이핑 중 / 눈 깜빡임 (선택)
-- `reactions/*.png|jpg|gif` : 연타 시 팝업할 이미지
-
-직접 그렸거나 사용 권한이 있는 이미지를 넣으세요. 팔·키보드·마우스는 코드가 그 위에 그립니다.
+## 내 그림으로 바꾸기 (스킨)
+가지고 있는 캐릭터 이미지를 변환 도구로 넣으면 됩니다. 흰 배경/단색 배경은 자동으로 지워지고, 여백 자르기·크기 맞춤까지 해 줍니다.
+```bash
+python3 make_skin.py 캐릭터.png                    # → skin/character.png (필수)
+python3 make_skin.py 치는표정.png --as typing       # 선택: 타이핑 중 표정
+python3 make_skin.py 눈감음.png  --as blink         # 선택: 눈 깜빡임
+python3 make_skin.py 짤.jpg      --as reaction      # 연타 시 팝업 이미지
+python3 desk_bunny.py --skin ./skin
+```
+- 전신 그림이면 `--crop-bottom 0.3` 으로 아래를 잘라 상반신만 책상 위에 보이게
+- 배경이 복잡하면 `pip install rembg` 해두면 AI 누끼로 자동 전환
+- 손 색은 스킨에서 자동 추출. 안 맞으면 `--paw-color '#f3e2c7'`
+- `skin/`, `reactions/` 안의 이미지는 `.gitignore` 처리돼 있어 커밋되지 않음
 
 ## 조작
 왼쪽 드래그: 이동 / 우클릭: 크기 · 말풍선 · 리액션 테스트 · 종료
