@@ -18,6 +18,7 @@ desk_bunny.py — 둥근 책상 앞에 앉아 내 키보드/마우스를 그대�
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import random
@@ -197,9 +198,8 @@ KEY_ROWS = [
 ]
 
 
-def build_keys():
+def build_keys(pad=6):
     """key_id → (모델 좌표 rect, 라벨)"""
-    pad = 6
     unit = (KB_MODEL.width() - 2 * pad) / 15
     rh = (KB_MODEL.height() - 2 * pad) / len(KEY_ROWS)
     keys = {}
@@ -287,6 +287,7 @@ class Bunny(QWidget):
         self._apply_size()
 
         self.keys = build_keys()
+        self.kb_t = KB_T
         self.skin = {}
         if skin_dir:
             for name in ("character", "character_typing", "character_blink"):
@@ -398,8 +399,8 @@ class Bunny(QWidget):
 
     def key_center(self, kid):
         if kid in self.keys:
-            return KB_T.map(self.keys[kid][0].center())
-        return KB_T.map(QPointF(20 + (hash(kid) % 200), 8))   # Esc/F키 등: 윗줄 근처
+            return self.kb_t.map(self.keys[kid][0].center())
+        return self.kb_t.map(QPointF(20 + (hash(kid) % 200), 8))   # Esc/F키 등: 윗줄 근처
 
     def tick(self):
         now = time.monotonic()
@@ -822,13 +823,19 @@ class Bunny(QWidget):
     def mousePressEvent(self, e):
         if e.button() == Qt.LeftButton:
             self._drag_off = e.globalPosition().toPoint() - self.frameGeometry().topLeft()
+            self._press_pos = e.globalPosition().toPoint()
 
     def mouseMoveEvent(self, e):
         if self._drag_off is not None:
             self.move(e.globalPosition().toPoint() - self._drag_off)
 
-    def mouseReleaseEvent(self, _e):
+    def mouseReleaseEvent(self, e):
+        if self._drag_off is not None and            (e.globalPosition().toPoint() - self._press_pos).manhattanLength() < 5:
+            self.on_poke()                                  # 드래그 없이 클릭 = 콕!
         self._drag_off = None
+
+    def on_poke(self):
+        self.trigger_reaction(time.monotonic())
 
     def contextMenuEvent(self, e):
         menu = QMenu(self)
@@ -850,6 +857,134 @@ class Bunny(QWidget):
     def _resize(self, k):
         self.scale_ = max(0.4, min(2.5, self.scale_ * k))
         self._apply_size()
+
+
+# ──────────────────────────────────────────────────────────────
+# 파트 조립 모드: 같은 캔버스 크기의 투명 PNG 레이어들을 겹쳐서 그리고,
+# 눈동자/팔/키 불빛/마우스 이동/입 모양만 코드로 움직인다.
+# ──────────────────────────────────────────────────────────────
+PART_FILES = ["body", "table", "props", "face", "mouth", "mouth_open", "mouse", "front"]
+
+
+class PartsPet(Bunny):
+    def __init__(self, bridge, parts_dir: Path, scale=1.0, show_text=False):
+        super().__init__(bridge, scale=scale, show_text=show_text,
+                         reaction_dir=parts_dir / "reactions")
+        self.cfg = json.loads((parts_dir / "parts.json").read_text(encoding="utf-8"))
+        self.layers = {}
+        for name in PART_FILES:
+            f = parts_dir / f"{name}.png"
+            if f.exists():
+                self.layers[name] = QPixmap(str(f))
+        if "body" not in self.layers:
+            raise FileNotFoundError(f"{parts_dir}/body.png 가 필요합니다")
+        self.canvas = (self.layers["body"].width(), self.layers["body"].height())
+        q = [QPointF(*xy) for xy in self.cfg["keyboard_quad"]]   # 모델 TL, TR, BR, BL 순서
+        self.kb_t = QTransform()
+        QTransform.quadToQuad(QPolygonF([KB_MODEL.topLeft(), KB_MODEL.topRight(),
+                                         KB_MODEL.bottomRight(), KB_MODEL.bottomLeft()]),
+                              QPolygonF(q), self.kb_t)
+        self.keys = build_keys(pad=0)
+        self.poke_t = -10.0
+        self._apply_size()
+        avail = QGuiApplication.primaryScreen().availableGeometry()
+        self.move(avail.right() - self.width() - 40, avail.bottom() - self.height() + 1)
+
+    def _apply_size(self):
+        cw, ch = getattr(self, "canvas", (W, H))
+        self.setFixedSize(int(cw * self.scale_), int(ch * self.scale_))
+
+    def on_poke(self):
+        self.poke_t = time.monotonic()
+        for ear in self.ears:
+            ear[1] += random.uniform(-200, 200)
+
+    def paintEvent(self, _e):
+        cfg = self.cfg
+        cw, ch = self.canvas
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setRenderHint(QPainter.SmoothPixmapTransform)
+        p.scale(self.width() / cw, self.height() / ch)
+        now = time.monotonic()
+        bob = math.sin(now * 2.2) * 0.7 + 2.5 * max(self.paw_press)
+        poked = now - self.poke_t < 1.2
+        if poked:                                             # 콕! → 통통 튐
+            t = now - self.poke_t
+            bob -= 7 * math.exp(-t * 6) * abs(math.sin(t * 18))
+
+        def layer(name, dx=0.0, dy=0.0):
+            if name in self.layers:
+                p.drawPixmap(QPointF(dx, dy), self.layers[name])
+
+        layer("body", 0, bob)
+        layer("table")
+        self.draw_key_glow(p, now)
+        layer("props")
+
+        rx, ry = cfg.get("mouse_range", [12, 6])
+        click = 1.2 if (self.buttons[0] or self.buttons[1]) else 0.0
+        mo = QPointF(self.mouse_d[0] * rx, self.mouse_d[1] * ry + click)
+        layer("mouse", mo.x(), mo.y())
+        arm = cfg.get("arm")
+        if arm:
+            self.draw_parts_arm(p, QPointF(*arm["shoulder"]) + QPointF(0, bob),
+                                QPointF(*arm["paw"]) + mo, arm)
+
+        layer("face", 0, bob)
+        self.draw_parts_eyes(p, now, bob)
+        layer("mouth_open" if poked or self.energy > 0.75 else "mouth", 0, bob)
+        layer("front")
+
+        if self.show_text and self.tokens:
+            self.draw_bubble(p, "".join(self.tokens))
+        if self.reactions:
+            self.draw_reaction(p, now)
+        p.end()
+
+    def draw_key_glow(self, p, now):
+        p.save()
+        p.setWorldTransform(self.kb_t, True)
+        p.setPen(Qt.NoPen)
+        for kid, (rect, _l) in self.keys.items():
+            held = kid in self.held
+            age = now - self.key_time.get(kid, -10)
+            if held or age < 0.25:
+                a = 1.0 if held else 1 - age / 0.25
+                p.setBrush(QColor(110, 200, 255, int(170 * a)))
+                p.drawRoundedRect(rect.adjusted(0.5, 0.5, -0.5, -0.5), 2, 2)
+        p.restore()
+
+    def draw_parts_arm(self, p, shoulder, paw, arm):
+        fill = QColor(arm.get("color", "#fff0d5"))
+        ink = QColor(arm.get("outline", "#231a1e"))
+        w, ow = arm.get("width", 18), arm.get("outline_width", 4.5)
+        p.setPen(round_pen(ink, w + 2 * ow))
+        p.drawLine(shoulder, paw)
+        p.setPen(round_pen(fill, w))
+        p.drawLine(shoulder, paw)
+        p.setPen(Qt.NoPen)                                    # 어깨 쪽 외곽선 지워서 몸에서 나온 것처럼
+        p.setBrush(fill)
+        p.drawEllipse(shoulder, w / 2 + ow + 0.5, w / 2 + ow + 0.5)
+
+    def draw_parts_eyes(self, p, now, bob):
+        cfg = self.cfg
+        rx, ry = cfg.get("eye_size", [7, 8.5])
+        ink = QColor(cfg.get("eye_color", "#231a1e"))
+        ox, oy = self.mouse_d[0] * 3.0, self.mouse_d[1] * 2.2
+        for ex, ey in cfg["eyes"]:
+            c = QPointF(ex + ox, ey + oy + bob)
+            if now < self.blink_until:
+                p.setPen(round_pen(ink, 3))
+                p.setBrush(Qt.NoBrush)
+                p.drawLine(c + QPointF(-rx, 0), c + QPointF(rx, 0))
+                continue
+            p.setPen(Qt.NoPen)
+            p.setBrush(ink)
+            p.drawEllipse(c, rx, ry)
+            p.setBrush(Qt.white)
+            p.drawEllipse(c + QPointF(-rx * 0.3, -ry * 0.38), rx * 0.42, rx * 0.42)
+            p.drawEllipse(c + QPointF(rx * 0.35, ry * 0.4), rx * 0.18, rx * 0.18)
 
 
 # ──────────────────────────────────────────────────────────────
@@ -884,6 +1019,7 @@ def main():
     ap.add_argument("--demo", action="store_true", help="실제 입력 대신 자동 데모")
     ap.add_argument("--scale", type=float, default=0.75, help="창 크기 배율")
     ap.add_argument("--no-text", action="store_true", help="친 글자 말풍선 숨김 (비번/화면공유 시)")
+    ap.add_argument("--parts", type=Path, help="파트 조립 폴더 (body.png, table.png, ... + parts.json)")
     ap.add_argument("--skin", type=Path, help="character.png(+character_typing.png, character_blink.png) 폴더")
     ap.add_argument("--paw-color", help="손 색 (예: '#f3e2c7'). 생략하면 스킨에서 자동 추출")
     ap.add_argument("--reactions", type=Path, default=HERE / "reactions",
@@ -898,9 +1034,12 @@ def main():
 
     app = QApplication(sys.argv)
     bridge = InputBridge()
-    bunny = Bunny(bridge, scale=args.scale, show_text=not args.no_text,
-                  skin_dir=args.skin, reaction_dir=args.reactions,
-                  paw_color=args.paw_color)
+    if args.parts:
+        bunny = PartsPet(bridge, args.parts, scale=args.scale, show_text=not args.no_text)
+    else:
+        bunny = Bunny(bridge, scale=args.scale, show_text=not args.no_text,
+                      skin_dir=args.skin, reaction_dir=args.reactions,
+                      paw_color=args.paw_color)
 
     if args.demo or args.snapshot:
         start_demo(bridge, app)

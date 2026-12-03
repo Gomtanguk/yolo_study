@@ -41,3 +41,18 @@ python3 desk_bunny.py --skin ./skin
 
 ## 조작
 왼쪽 드래그: 이동 / 우클릭: 크기 · 말풍선 · 리액션 테스트 · 종료
+
+## 파트 조립 모드 (`--parts`)
+같은 캔버스 크기로 내보낸 투명 PNG 레이어를 겹치고, 움직이는 부분만 코드가 처리합니다.
+```
+parts/
+  body.png  table.png  props.png  face.png  mouth.png  mouth_open.png  mouse.png  front.png
+  parts.json   # 눈 위치/크기, 키보드 네 모서리(모델 TL,TR,BR,BL 순), 팔 어깨·손 위치, 마우스 이동 범위
+```
+```bash
+python3 desk_bunny.py --parts ./parts
+```
+- 눈동자는 커서를 따라가고 깜빡임, 마우스 레이어는 내 마우스를 따라 이동, 팔이 마우스를 잡고 따라감
+- 누른 키는 키보드 레이어 위 같은 자리에 하늘색으로 빛남
+- 펫을 클릭(콕!)하면 `mouth_open.png`로 바뀌고 통통 튐
+- `parts/`는 `.gitignore` 처리됨

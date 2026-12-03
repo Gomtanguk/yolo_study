@@ -3,3 +3,4 @@ skin/*
 reactions/*
 !reactions/.gitkeep
 __pycache__/
+parts/
