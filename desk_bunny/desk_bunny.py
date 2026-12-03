@@ -969,7 +969,7 @@ class PartsPet(Bunny):
 
     def draw_parts_eyes(self, p, now, bob):
         cfg = self.cfg
-        rx, ry = cfg.get("eye_size", [7, 8.5])
+        rx, ry = cfg.get("eye_size", [13, 14.5])
         ink = QColor(cfg.get("eye_color", "#231a1e"))
         ox, oy = self.mouse_d[0] * 3.0, self.mouse_d[1] * 2.2
         for ex, ey in cfg["eyes"]:
@@ -977,14 +977,14 @@ class PartsPet(Bunny):
             if now < self.blink_until:
                 p.setPen(round_pen(ink, 3))
                 p.setBrush(Qt.NoBrush)
-                p.drawLine(c + QPointF(-rx, 0), c + QPointF(rx, 0))
+                p.drawLine(c + QPointF(-rx * 0.8, 0), c + QPointF(rx * 0.8, 0))
                 continue
             p.setPen(Qt.NoPen)
             p.setBrush(ink)
             p.drawEllipse(c, rx, ry)
-            p.setBrush(Qt.white)
-            p.drawEllipse(c + QPointF(-rx * 0.3, -ry * 0.38), rx * 0.42, rx * 0.42)
-            p.drawEllipse(c + QPointF(rx * 0.35, ry * 0.4), rx * 0.18, rx * 0.18)
+            p.setBrush(Qt.white)                             # 위: 큰 타원 / 아래: 작은 줄 하이라이트
+            p.drawEllipse(c + QPointF(0, -ry * 0.3), rx * 0.36, ry * 0.26)
+            p.drawEllipse(c + QPointF(0, ry * 0.5), rx * 0.24, ry * 0.11)
 
 
 # ──────────────────────────────────────────────────────────────
