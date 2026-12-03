@@ -182,7 +182,7 @@ MOUSE_HIT = QColor(255, 170, 192)
 
 # 키보드는 평면 모델 좌표(240x72)로 그리고, QTransform으로 원근 사다리꼴에 매핑
 KB_MODEL = QRectF(0, 0, 240, 72)
-KB_QUAD = [QPointF(124, 272), QPointF(316, 272), QPointF(338, 338), QPointF(102, 338)]
+KB_QUAD = [QPointF(138, 284), QPointF(302, 284), QPointF(320, 334), QPointF(120, 334)]
 KB_T = QTransform()
 QTransform.quadToQuad(QPolygonF([KB_MODEL.topLeft(), KB_MODEL.topRight(),
                                  KB_MODEL.bottomRight(), KB_MODEL.bottomLeft()]),
@@ -311,8 +311,8 @@ class Bunny(QWidget):
         self.key_time: dict[str, float] = {}           # 마지막 눌린 시각 (불빛 페이드)
         self.last_key_t = -10.0
         # 손 상태: 위치, 목표 키 위치, 내려침 정도, 키 위에 머무는 시한, 마지막 타격 시각
-        self.paw_pos = [QPointF(166, 286), QPointF(382, 301)]
-        self.paw_key = [QPointF(166, 286), QPointF(382, 301)]
+        self.paw_pos = [QPointF(178, 294), QPointF(371, 304)]
+        self.paw_key = [QPointF(178, 294), QPointF(371, 304)]
         self.paw_press = [0.0, 0.0]
         self.paw_until = [0.0, 0.0]
         self.paw_hit_t = [-10.0, -10.0]
@@ -394,7 +394,7 @@ class Bunny(QWidget):
 
     # ── 애니메이션 ──────────────────────────────────────────
     def mouse_center(self):
-        return QPointF(382 + self.mouse_d[0] * 15, 307 + self.mouse_d[1] * 7)
+        return QPointF(371 + self.mouse_d[0] * 13, 310 + self.mouse_d[1] * 6)
 
     def key_center(self, kid):
         if kid in self.keys:
@@ -412,7 +412,7 @@ class Bunny(QWidget):
         for i in range(2):
             self.mouse_d[i] += (self.mouse_n[i] - self.mouse_d[i]) * min(1.0, dt * 18)
 
-        rests = [QPointF(166, 286), self.mouse_center() + QPointF(0, -6)]
+        rests = [QPointF(178, 294), self.mouse_center() + QPointF(0, -6)]
         for s in range(2):
             on_key = now < self.paw_until[s] or any(v[0] == s for v in self.held.values())
             target = self.paw_key[s] if on_key else rests[s]
@@ -451,7 +451,7 @@ class Bunny(QWidget):
         self.draw_props(p, now)
         self.draw_keyboard(p, now)
         self.draw_mouse(p)
-        for s, shoulder in enumerate((QPointF(176, 252 + dy), QPointF(264, 252 + dy))):
+        for s, shoulder in enumerate((QPointF(176, 262 + dy), QPointF(264, 262 + dy))):
             self.draw_arm(p, shoulder, self.paw_pos[s], self.paw_press[s], now - self.paw_hit_t[s])
         if self.show_text and self.tokens:
             self.draw_bubble(p, "".join(self.tokens))
@@ -462,32 +462,37 @@ class Bunny(QWidget):
     def draw_character(self, p, now, dy):
         p.save()
         p.translate(0, dy * 0.6)
-        body = QPainterPath(QPointF(146, 300))
-        body.cubicTo(146, 252, 176, 224, CX, 224)
-        body.cubicTo(264, 224, 294, 252, 294, 300)
+        body = QPainterPath(QPointF(128, 300))
+        body.cubicTo(126, 250, 160, 226, CX, 226)
+        body.cubicTo(280, 226, 314, 250, 312, 300)
         body.closeSubpath()
-        p.setPen(QPen(INK, 2.4))
-        p.setBrush(linear(QPointF(0, 224), QPointF(0, 290), [(0, FUR), (1, FUR_SH)]))
+        p.setPen(QPen(INK, 2.6))
+        p.setBrush(linear(QPointF(0, 226), QPointF(0, 290), [(0, FUR), (1, FUR_SH)]))
         p.drawPath(body)
-        soft_ellipse(p, QPointF(CX, 240), 78, 11, QColor(150, 110, 110, 70))   # 머리 그림자
 
         p.translate(0, dy * 0.4)
-        tilt = self.mouse_d[0] * 3.0                     # 커서 쪽으로 고개 살짝
-        p.translate(CX, 236)
-        p.rotate(tilt)
-        p.translate(-CX, -236)
-        self.draw_ear(p, QPointF(190, 112), -11 + self.ears[0][0])
-        self.draw_ear(p, QPointF(250, 112), 11 + self.ears[1][0])
+        p.translate(CX, 252)
+        p.rotate(self.mouse_d[0] * 2.5)                  # 커서 쪽으로 고개 살짝
+        p.translate(-CX, -252)
+        self.draw_ear(p, QPointF(182, 120), -15 + self.ears[0][0])
+        self.draw_ear(p, QPointF(258, 120), 15 + self.ears[1][0])
 
-        head = QPainterPath(QPointF(118, 172))           # 모찌 모양: 위는 납작, 아래는 통통
-        head.cubicTo(118, 124, 162, 98, CX, 98)
-        head.cubicTo(278, 98, 322, 124, 322, 172)
-        head.cubicTo(322, 220, 280, 240, CX, 240)
-        head.cubicTo(160, 240, 118, 220, 118, 172)
-        p.setPen(QPen(INK, 2.4))
-        p.setBrush(radial(QPointF(200, 140), 150, [(0, FUR_HI), (0.65, FUR), (1, FUR_SH)]))
+        head = QPainterPath(QPointF(104, 184))           # 모찌 모양
+        head.cubicTo(104, 124, 156, 92, CX, 92)
+        head.cubicTo(284, 92, 336, 124, 336, 184)
+        head.cubicTo(336, 238, 290, 262, CX, 262)
+        head.cubicTo(150, 262, 104, 238, 104, 184)
+        p.setPen(Qt.NoPen)
+        p.setBrush(radial(QPointF(196, 146), 175, [(0, FUR_HI), (0.6, FUR), (1, FUR_SH)]))
         p.drawPath(head)
-        soft_ellipse(p, QPointF(186, 122), 34, 12, QColor(255, 255, 255, 230))  # 광택
+        p.save()
+        p.setClipPath(head)
+        soft_ellipse(p, QPointF(CX, 262), 110, 22, QColor(225, 205, 200, 110))  # 턱 아래 음영
+        soft_ellipse(p, QPointF(172, 124), 42, 14, QColor(255, 255, 255, 235))   # 광택
+        p.restore()
+        p.setPen(QPen(INK, 2.6))
+        p.setBrush(Qt.NoBrush)
+        p.drawPath(head)
         self.draw_face(p, now)
         p.restore()
 
@@ -495,21 +500,21 @@ class Bunny(QWidget):
         p.save()
         p.translate(base)
         p.rotate(angle)
-        outer = QPainterPath(QPointF(-17, 8))
-        outer.cubicTo(-28, -40, -22, -100, -2, -106)
-        outer.cubicTo(17, -110, 24, -48, 17, 8)
+        outer = QPainterPath(QPointF(-19, 10))
+        outer.cubicTo(-31, -34, -25, -94, -3, -100)
+        outer.cubicTo(18, -104, 27, -44, 19, 10)
         outer.closeSubpath()
-        p.setPen(QPen(INK, 2.4))
-        p.setBrush(linear(QPointF(-20, 0), QPointF(20, 0), [(0, FUR_SH), (0.35, FUR_HI), (1, FUR)]))
+        p.setPen(QPen(INK, 2.6))
+        p.setBrush(linear(QPointF(-22, 0), QPointF(22, 0), [(0, FUR_SH), (0.4, FUR_HI), (1, FUR)]))
         p.drawPath(outer)
-        inner = QPainterPath(QPointF(-8, 4))
-        inner.cubicTo(-15, -34, -11, -86, -1, -92)
-        inner.cubicTo(9, -94, 12, -40, 8, 4)
+        inner = QPainterPath(QPointF(-9, 4))
+        inner.cubicTo(-16, -30, -12, -82, -2, -86)
+        inner.cubicTo(9, -88, 13, -36, 9, 4)
         inner.closeSubpath()
         clear = QColor(PINK)
         clear.setAlpha(0)
         p.setPen(Qt.NoPen)
-        p.setBrush(linear(QPointF(0, -92), QPointF(0, 4), [(0, PINK_DEEP), (0.45, PINK), (1, clear)]))
+        p.setBrush(linear(QPointF(0, -86), QPointF(0, 4), [(0, PINK_DEEP), (0.5, PINK), (1, clear)]))
         p.drawPath(inner)
         p.restore()
 
@@ -518,62 +523,63 @@ class Bunny(QWidget):
         excited = self.energy > 0.6
         ox, oy = self.mouse_d[0] * 3.5, self.mouse_d[1] * 2.5
 
-        for bx in (CX - 54, CX + 54):                    # 볼터치 + 빗금
-            soft_ellipse(p, QPointF(bx, 198), 22, 12, QColor(255, 150, 172, 150))
-            p.setPen(round_pen(QColor(240, 120, 150, 170), 1.5))
-            for i in (-6, 0, 6):
-                p.drawLine(QPointF(bx + i - 2, 201), QPointF(bx + i + 2, 195))
+        for bx in (CX - 66, CX + 66):                    # 볼터치 + 빗금
+            soft_ellipse(p, QPointF(bx, 216), 25, 13, QColor(255, 150, 172, 160))
+            p.setPen(round_pen(QColor(240, 120, 150, 160), 1.5))
+            for i in (-7, 0, 7):
+                p.drawLine(QPointF(bx + i - 2, 219), QPointF(bx + i + 2, 213))
 
-        for side, ex in ((-1, CX - 37), (1, CX + 37)):
-            c = QPointF(ex + ox, 178 + oy)
-            if now < self.blink_until:                   # 감은 눈 ‿
-                p.setPen(round_pen(EYE, 2.8))
+        for side, ex in ((-1, CX - 42), (1, CX + 42)):
+            c = QPointF(ex + ox, 196 + oy)
+            if now < self.blink_until:                   # ‿
+                p.setPen(round_pen(EYE, 3))
                 p.setBrush(Qt.NoBrush)
-                path = QPainterPath(c + QPointF(-8, -1))
-                path.quadTo(c + QPointF(0, 6), c + QPointF(8, -1))
+                path = QPainterPath(c + QPointF(-9, -1))
+                path.quadTo(c + QPointF(0, 7), c + QPointF(9, -1))
                 p.drawPath(path)
             elif excited:                                # > <
-                p.setPen(round_pen(EYE, 3.2))
+                p.setPen(round_pen(EYE, 3.4))
                 p.setBrush(Qt.NoBrush)
-                path = QPainterPath(c + QPointF(7 * side, -7))
-                path.lineTo(c + QPointF(-6 * side, 0))
-                path.lineTo(c + QPointF(7 * side, 7))
+                path = QPainterPath(c + QPointF(8 * side, -8))
+                path.lineTo(c + QPointF(-7 * side, 0))
+                path.lineTo(c + QPointF(8 * side, 8))
                 p.drawPath(path)
             else:
                 p.setPen(Qt.NoPen)
-                p.setBrush(radial(c + QPointF(0, 4), 12, [(0, QColor(110, 80, 110)), (0.6, EYE), (1, EYE)]))
-                p.drawEllipse(c, 8.5, 10.5)
+                p.setBrush(linear(c + QPointF(0, -12), c + QPointF(0, 12),
+                                  [(0, EYE), (0.55, EYE), (1, QColor(130, 86, 120))]))
+                p.drawEllipse(c, 10, 12.5)
                 p.setBrush(Qt.white)
-                p.drawEllipse(c + QPointF(-2.8, -4.2), 3.4, 3.6)
-                p.drawEllipse(c + QPointF(3.2, 3.8), 1.6, 1.6)
+                p.drawEllipse(c + QPointF(-3.4, -5), 4.2, 4.4)
+                p.drawEllipse(c + QPointF(3.8, 4.8), 2, 2)
 
-        nose = QPainterPath(QPointF(CX - 4.5, 190))
-        nose.lineTo(QPointF(CX + 4.5, 190))
-        nose.lineTo(QPointF(CX, 194.5))
+        nose = QPainterPath(QPointF(CX - 5, 207))
+        nose.lineTo(QPointF(CX + 5, 207))
+        nose.lineTo(QPointF(CX, 212))
         nose.closeSubpath()
-        p.setPen(round_pen(PINK_DEEP, 2.2))
+        p.setPen(round_pen(PINK_DEEP, 2.4))
         p.setBrush(PINK)
         p.drawPath(nose)
 
-        if typing:                                       # 입 벌림 (혀 포함)
+        if typing:
             h = 4.5 + 2.5 * max(self.paw_press)
             mouth = QPainterPath()
-            mouth.addEllipse(QPointF(CX, 201 + h / 2), 5.5, h)
+            mouth.addEllipse(QPointF(CX, 219 + h / 2), 5.8, h)
             p.setPen(QPen(INK, 2))
-            p.setBrush(QColor(200, 80, 100))
+            p.setBrush(QColor(196, 78, 100))
             p.drawPath(mouth)
             p.save()
             p.setClipPath(mouth)
             p.setPen(Qt.NoPen)
             p.setBrush(QColor(255, 150, 170))
-            p.drawEllipse(QPointF(CX, 202 + 1.6 * h), 4.5, 3)
+            p.drawEllipse(QPointF(CX, 220 + 1.6 * h), 4.8, 3.2)
             p.restore()
-        else:                                            # ω
-            p.setPen(round_pen(INK, 2))
+        else:
+            p.setPen(round_pen(INK, 2.1))
             p.setBrush(Qt.NoBrush)
-            path = QPainterPath(QPointF(CX - 8, 196))
-            path.quadTo(QPointF(CX - 4, 203), QPointF(CX, 197))
-            path.quadTo(QPointF(CX + 4, 203), QPointF(CX + 8, 196))
+            path = QPainterPath(QPointF(CX - 8, 214))
+            path.quadTo(QPointF(CX - 4, 221), QPointF(CX, 215))
+            path.quadTo(QPointF(CX + 4, 221), QPointF(CX + 8, 214))
             p.drawPath(path)
 
     # 사용자 스킨 PNG (머리~몸통 윗부분 그림, 아래는 책상이 가림)
@@ -590,156 +596,157 @@ class Bunny(QWidget):
 
     # ── 책상/소품 ───────────────────────────────────────────
     def draw_table(self, p):
-        p.setPen(QPen(INK, 2.4))
-        p.setBrush(linear(QPointF(0, 330), QPointF(0, 378), [(0, WOOD_RIM), (1, QColor(170, 104, 62))]))
-        p.drawEllipse(QPointF(CX, 326), 214, 50)
-        p.setBrush(linear(QPointF(0, 266), QPointF(0, 366), [(0, WOOD_HI), (1, WOOD)]))
-        p.drawEllipse(QPointF(CX, 316), 214, 50)
-        p.setPen(QPen(QColor(205, 135, 85, 70), 1.6))     # 나뭇결
+        p.setPen(QPen(INK, 2.6))
+        p.setBrush(linear(QPointF(0, 330), QPointF(0, 378), [(0, WOOD_RIM), (1, QColor(168, 102, 62))]))
+        p.drawEllipse(QPointF(CX, 329), 208, 47)
+        p.setBrush(linear(QPointF(0, 271), QPointF(0, 366), [(0, WOOD_HI), (1, WOOD)]))
+        p.drawEllipse(QPointF(CX, 318), 208, 47)
+        p.setPen(QPen(QColor(205, 135, 85, 60), 1.6))     # 나뭇결
         p.setBrush(Qt.NoBrush)
-        for k, (a, span) in zip((0.82, 0.62, 0.42), ((200, 70), (300, 80), (210, 60))):
-            p.drawArc(QRectF(CX - 214 * k, 316 - 50 * k, 428 * k, 100 * k), a * 16, span * 16)
-        soft_ellipse(p, QPointF(96, 290), 46, 7, QColor(255, 240, 215, 160))   # 광택
+        for k, (a, span) in zip((0.84, 0.64, 0.44), ((195, 70), (300, 75), (215, 55))):
+            p.drawArc(QRectF(CX - 208 * k, 318 - 47 * k, 416 * k, 94 * k), a * 16, span * 16)
+        soft_ellipse(p, QPointF(CX, 284), 124, 15, QColor(120, 60, 30, 95))     # 캐릭터 그림자
 
     def draw_props(self, p, now):
         # 머그컵 + 김
-        soft_ellipse(p, QPointF(60, 312), 30, 7, QColor(120, 60, 30, 70))
-        p.setPen(round_pen(INK, 8))
+        soft_ellipse(p, QPointF(68, 318), 30, 7, QColor(120, 60, 30, 80))
+        p.setPen(round_pen(INK, 8.6))
         p.setBrush(Qt.NoBrush)
-        p.drawEllipse(QRectF(68, 280, 18, 20))
-        p.setPen(round_pen(QColor(170, 205, 250), 4.4))
-        p.drawEllipse(QRectF(68, 280, 18, 20))
-        p.setPen(QPen(INK, 2.2))
-        p.setBrush(linear(QPointF(38, 0), QPointF(80, 0),
-                          [(0, QColor(196, 222, 255)), (0.4, QColor(214, 232, 255)), (1, QColor(160, 196, 245))]))
-        p.drawRoundedRect(QRectF(38, 272, 40, 38), 9, 9)
-        p.setBrush(QColor(236, 244, 255))
-        p.drawEllipse(QPointF(58, 273), 20, 5)
+        p.drawEllipse(QRectF(76, 288, 17, 19))
+        p.setPen(round_pen(QColor(255, 196, 210), 4.4))
+        p.drawEllipse(QRectF(76, 288, 17, 19))
+        p.setPen(QPen(INK, 2.4))
+        p.setBrush(linear(QPointF(46, 0), QPointF(86, 0),
+                          [(0, QColor(255, 214, 224)), (0.4, QColor(255, 230, 236)), (1, QColor(246, 182, 200))]))
+        p.drawRoundedRect(QRectF(46, 280, 40, 37), 10, 10)
+        p.setBrush(QColor(255, 240, 244))
+        p.drawEllipse(QPointF(66, 281), 20, 5)
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(150, 98, 70))
-        p.drawEllipse(QPointF(58, 273.5), 16, 3.2)
-        heart = QPainterPath(QPointF(58, 297))
-        heart.cubicTo(50, 291, 51, 284, 55, 284)
-        heart.cubicTo(57, 284, 58, 286, 58, 287)
-        heart.cubicTo(58, 286, 59, 284, 61, 284)
-        heart.cubicTo(65, 284, 66, 291, 58, 297)
-        p.setBrush(QColor(255, 150, 175))
+        p.setBrush(QColor(156, 100, 72))
+        p.drawEllipse(QPointF(66, 281.6), 16, 3.2)
+        heart = QPainterPath(QPointF(66, 306))
+        heart.cubicTo(58, 300, 59, 292, 63, 292)
+        heart.cubicTo(65, 292, 66, 294, 66, 295)
+        heart.cubicTo(66, 294, 67, 292, 69, 292)
+        heart.cubicTo(73, 292, 74, 300, 66, 306)
+        p.setBrush(QColor(255, 255, 255))
         p.drawPath(heart)
         for i in range(2):
             path = QPainterPath()
-            for j in range(13):
-                y = 264 - j * 3
-                x = 52 + i * 11 + 3.5 * math.sin(y * 0.18 + now * 3 + i * 2)
+            for j in range(12):
+                y = 272 - j * 3
+                x = 60 + i * 11 + 3.2 * math.sin(y * 0.18 + now * 3 + i * 2)
                 path.lineTo(QPointF(x, y)) if j else path.moveTo(QPointF(x, y))
-            p.setPen(round_pen(QColor(190, 190, 205, 130), 3))
+            p.setPen(round_pen(QColor(185, 185, 200, 120), 3))
             p.setBrush(Qt.NoBrush)
             p.drawPath(path)
 
-        # 작은 화분
-        soft_ellipse(p, QPointF(404, 284), 22, 5, QColor(120, 60, 30, 60))
-        for ang, ln in ((-35, 20), (0, 24), (35, 20), (-12, 16), (14, 16)):
+        # 화분
+        soft_ellipse(p, QPointF(384, 291), 20, 5, QColor(120, 60, 30, 70))
+        for ang, ln in ((-38, 18), (38, 18), (-14, 22), (14, 22), (0, 25)):
             p.save()
-            p.translate(404, 262)
+            p.translate(384, 270)
             p.rotate(ang)
             p.setPen(QPen(QColor(70, 120, 80), 1.8))
-            p.setBrush(linear(QPointF(-6, 0), QPointF(6, 0), [(0, QColor(130, 200, 140)), (1, QColor(96, 170, 112))]))
+            p.setBrush(linear(QPointF(-6, 0), QPointF(6, 0), [(0, QColor(140, 208, 150)), (1, QColor(96, 170, 112))]))
             p.drawEllipse(QRectF(-6, -ln, 12, ln + 2))
             p.restore()
-        pot = QPainterPath(QPointF(390, 262))
-        pot.lineTo(QPointF(418, 262))
-        pot.lineTo(QPointF(414, 284))
-        pot.lineTo(QPointF(394, 284))
+        pot = QPainterPath(QPointF(371, 270))
+        pot.lineTo(QPointF(397, 270))
+        pot.lineTo(QPointF(393, 290))
+        pot.lineTo(QPointF(375, 290))
         pot.closeSubpath()
         p.setPen(QPen(INK, 2.2))
-        p.setBrush(linear(QPointF(390, 0), QPointF(418, 0), [(0, QColor(236, 150, 110)), (1, QColor(206, 116, 82))]))
+        p.setBrush(linear(QPointF(371, 0), QPointF(397, 0), [(0, QColor(240, 156, 116)), (1, QColor(206, 116, 82))]))
         p.drawPath(pot)
 
         # 별 스티커
         star = QPolygonF()
         for i in range(10):
-            r = 15 if i % 2 == 0 else 7
-            a = -math.pi / 2 + i * math.pi / 5 + 0.2
-            star.append(QPointF(74 + r * math.cos(a), 340 + r * 0.75 * math.sin(a)))
+            r = 13 if i % 2 == 0 else 6
+            a = -math.pi / 2 + i * math.pi / 5 + 0.25
+            star.append(QPointF(98 + r * math.cos(a), 346 + r * 0.72 * math.sin(a)))
         p.setPen(round_pen(INK, 2.2))
-        p.setBrush(linear(QPointF(0, 328), QPointF(0, 352), [(0, QColor(255, 236, 120)), (1, QColor(255, 200, 60))]))
+        p.setBrush(linear(QPointF(0, 336), QPointF(0, 356), [(0, QColor(255, 236, 120)), (1, QColor(255, 200, 60))]))
         p.drawPolygon(star)
 
     def draw_keyboard(self, p, now):
-        soft_ellipse(p, QPointF(CX, 344), 134, 11, QColor(110, 55, 25, 80))
+        soft_ellipse(p, QPointF(CX, 338), 112, 9, QColor(110, 55, 25, 90))
         p.save()                                         # 케이스 두께
-        p.translate(0, 6)
+        p.translate(0, 5)
         p.setWorldTransform(KB_T, True)
-        p.setPen(QPen(INK, 2.2))
-        p.setBrush(QColor(196, 200, 218))
-        p.drawRoundedRect(KB_MODEL, 7, 7)
+        p.setPen(QPen(INK, 2.4))
+        p.setBrush(QColor(226, 196, 208))
+        p.drawRoundedRect(KB_MODEL, 8, 8)
         p.restore()
 
         p.save()
         p.setWorldTransform(KB_T, True)
-        p.setPen(QPen(INK, 2.2))
-        p.setBrush(linear(QPointF(0, 0), QPointF(0, 72), [(0, QColor(250, 250, 255)), (1, QColor(232, 234, 246))]))
-        p.drawRoundedRect(KB_MODEL, 7, 7)
-        font = QFont()
-        font.setPixelSize(6)
-        font.setBold(True)
-        p.setFont(font)
+        p.setPen(QPen(INK, 2.4))
+        p.setBrush(linear(QPointF(0, 0), QPointF(0, 72), [(0, QColor(255, 246, 249)), (1, QColor(246, 228, 236))]))
+        p.drawRoundedRect(KB_MODEL, 8, 8)
         lit_centers = []
-        for kid, (rect, label) in self.keys.items():
+        for kid, (rect, _label) in self.keys.items():
             held = kid in self.held
             lit = held or now - self.key_time.get(kid, -10) < 0.2
+            if lit:
+                top_c, side_c = KEY_LIT, KEY_LIT_SIDE
+            elif kid == "space":
+                top_c, side_c = QColor(226, 216, 255), QColor(176, 164, 228)
+            elif len(kid) > 1 or kid in "`\\":
+                top_c, side_c = QColor(255, 204, 218), QColor(230, 156, 178)
+            else:
+                top_c, side_c = QColor(255, 251, 244), QColor(224, 210, 198)
             p.setPen(Qt.NoPen)
-            p.setBrush(KEY_LIT_SIDE if lit else KEY_SIDE)
-            p.drawRoundedRect(rect, 2.2, 2.2)
-            top = rect.adjusted(0.5, 0.3 + (1.0 if held else 0), -0.5, -1.6 + (0.8 if held else 0))
-            p.setBrush(KEY_LIT if lit else KEY_TOP)
-            p.drawRoundedRect(top, 1.8, 1.8)
-            if label:
-                p.setPen(Qt.white if lit else KEY_TXT)
-                p.drawText(top, Qt.AlignCenter, label)
+            p.setBrush(side_c)
+            p.drawRoundedRect(rect, 2.4, 2.4)
+            top = rect.adjusted(0.6, 0.3 + (1.0 if held else 0), -0.6, -2.0 + (0.9 if held else 0))
+            p.setBrush(top_c)
+            p.drawRoundedRect(top, 2, 2)
             if lit:
                 lit_centers.append(KB_T.map(rect.center()))
         p.restore()
         for c in lit_centers:                            # 빛 번짐
-            soft_ellipse(p, c, 16, 11, QColor(140, 210, 255, 110))
+            soft_ellipse(p, c, 15, 10, QColor(140, 210, 255, 120))
 
     def draw_mouse(self, p):
-        pad = QRectF(350, 290, 66, 38)
+        pad = QRectF(340, 293, 62, 34)
         p.setPen(QPen(INK, 2.2))
-        p.setBrush(linear(pad.topLeft(), pad.bottomRight(), [(0, QColor(255, 222, 230)), (1, QColor(250, 196, 210))]))
+        p.setBrush(linear(pad.topLeft(), pad.bottomRight(), [(0, QColor(214, 236, 255)), (1, QColor(184, 214, 246))]))
         p.drawRoundedRect(pad, 9, 9)
         c = self.mouse_center()
-        soft_ellipse(p, c + QPointF(2, 13), 14, 5, QColor(120, 50, 60, 90))
-        body = QRectF(c.x() - 11, c.y() - 14, 22, 28)
+        soft_ellipse(p, c + QPointF(2, 12), 13, 4.5, QColor(40, 60, 110, 90))
+        body = QRectF(c.x() - 10.5, c.y() - 13, 21, 26)
         p.setPen(QPen(INK, 2.2))
-        p.setBrush(linear(body.topLeft(), body.bottomRight(), [(0, Qt.white), (1, QColor(222, 226, 240))]))
-        p.drawRoundedRect(body, 11, 11)
+        p.setBrush(linear(body.topLeft(), body.bottomRight(), [(0, Qt.white), (1, QColor(238, 226, 232))]))
+        p.drawRoundedRect(body, 10.5, 10.5)
         for i, (x0, x1) in enumerate(((body.left(), c.x()), (c.x(), body.right()))):
             if self.buttons[i]:
                 p.setPen(Qt.NoPen)
                 p.setBrush(MOUSE_HIT)
-                p.drawRoundedRect(QRectF(x0 + 2.2, body.top() + 2.6, x1 - x0 - 4.4, 9), 3, 3)
+                p.drawRoundedRect(QRectF(x0 + 2.2, body.top() + 2.6, x1 - x0 - 4.4, 8.5), 3, 3)
         p.setPen(QPen(INK, 1.5))
-        p.drawLine(QPointF(c.x(), body.top() + 1.5), QPointF(c.x(), body.top() + 12))
-        p.drawLine(QPointF(body.left() + 1.5, body.top() + 12), QPointF(body.right() - 1.5, body.top() + 12))
+        p.drawLine(QPointF(c.x(), body.top() + 1.5), QPointF(c.x(), body.top() + 11))
+        p.drawLine(QPointF(body.left() + 1.5, body.top() + 11), QPointF(body.right() - 1.5, body.top() + 11))
 
     def draw_arm(self, p, shoulder, paw, press, hit_age):
-        paw = paw + QPointF(0, -10 * (1 - press))        # 들었다가 → 내려침
-        p.setPen(round_pen(INK, 23))
-        p.drawLine(shoulder, paw)
+        paw = paw + QPointF(0, -9 * (1 - press))         # 들었다가 → 내려침
         fur = self.paw_color
-        p.setPen(round_pen(fur, 18.4))
+        p.setPen(round_pen(INK, 27))
         p.drawLine(shoulder, paw)
-        p.setPen(QPen(INK, 2.2))
-        p.setBrush(radial(paw + QPointF(-3, -4), 16, [(0, fur.lighter(106)), (0.7, fur), (1, fur.darker(108))]))
-        p.drawEllipse(paw, 13.5, 10.5 - 1.5 * press)
-        p.setPen(round_pen(QColor(INK.red(), INK.green(), INK.blue(), 150), 1.4))
-        for dx in (-4.5, 4.5):                           # 발가락 주름
-            p.drawLine(paw + QPointF(dx, 4.5), paw + QPointF(dx, 8.5 - 1.5 * press))
+        p.setPen(round_pen(fur, 22))
+        p.drawLine(shoulder, paw)
+        p.setPen(QPen(INK, 2.4))
+        p.setBrush(radial(paw + QPointF(-3, -4), 17, [(0, fur.lighter(106)), (0.7, fur), (1, fur.darker(108))]))
+        p.drawEllipse(paw, 14.5, 11.5 - 1.5 * press)
+        p.setPen(round_pen(QColor(INK.red(), INK.green(), INK.blue(), 140), 1.5))
+        for dx in (-5, 5):                               # 발가락 주름
+            p.drawLine(paw + QPointF(dx, 5), paw + QPointF(dx, 9.5 - 1.5 * press))
         if hit_age < 0.12:                               # 타격 이펙트
             p.setPen(round_pen(QColor(255, 170, 60, int(255 * (1 - hit_age / 0.12))), 2))
             for a in (-150, -90, -30):
                 v = QPointF(math.cos(math.radians(a)), math.sin(math.radians(a)))
-                p.drawLine(paw + v * 17, paw + v * 24)
+                p.drawLine(paw + v * 18, paw + v * 25)
 
     def draw_bubble(self, p, text):
         font = QFont()
